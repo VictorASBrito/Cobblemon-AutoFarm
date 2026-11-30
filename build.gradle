@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.9.2' }
-version = '0.2.1-alpha'
+version = '0.2.4-alpha'
 group = 'autofarm'
 base { archivesName = 'cobblemon-autofarm' }
 repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
@@ -10,6 +10,7 @@ dependencies {
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1'
     modImplementation 'net.fabricmc:fabric-language-kotlin:1.14.2+kotlin.2.4.21'
     modImplementation files('libs/Cobblemon-fabric-1.8.4+1.21.1.jar')
+    modImplementation files('libs/cobblemon_smartphone-fabric-2.0.2.jar')
 }
 java { toolchain { languageVersion = JavaLanguageVersion.of(21) }; withSourcesJar() }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }

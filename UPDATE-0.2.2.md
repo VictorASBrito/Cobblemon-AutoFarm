@@ -1,0 +1,19 @@
+# AutoFarm 0.2.2-alpha — Smartphone Healing
+
+Base: main b8bcf59653b07e1f1f7dd962cb343320acd7c131. Patch overlay; no third-party binaries. Use in authorized worlds only.
+
+- New toggle Cura automática (default on); checks entire party before challenges, because the native phone heals the team and NPC battles can use a different slot. Triggers at any HP loss, persistent status or any learned move with 0 PP, including fainting. Partial PP depletion alone does not trigger. No healing while an active battle or unconfirmed challenge exists. A defeat can enter existing bounded recovery if enabled; disabled retains previous stop-on-defeat behavior.
+- Opens phone via FabricSmartphoneKeybindHandler.INSTANCE.handleKeybind(), verifies the actual SmartphoneScreen and calls HealAction.INSTANCE.onClick() after 10 ticks. Checks native inventory/accessory lookup, enabled and visible action, configured battery cost. Server retains control over energy, cooldown, healing and restrictions. No direct mutation of Pokemon or inventory.
+- Waits 15 seconds for confirmation and 20 ticks of healthy data; if server provides translated cooldown, waits stated seconds + one second, up to three requests per recovery, maximum accepted cooldown one hour. Stops for missing phone, disabled action, insufficient energy, battle rejection or missing confirmation; never retries an ambiguous request. F9 closes only the screen opened by this task. Counter Curas records observed recoveries, including natural healing while awaiting action.
+- Existing trainer cooldown, battle timeout and recovery preserved; no movement added. Configuration remains in memory. Phone version 2.0.2 is a required client dependency in this version. Copy original phone jar to libs before building, but don't commit it.
+
+## Build
+Copy `cobblemon_smartphone-fabric-2.0.2.jar` from the existing modpack into `libs/`. Ensure the original Cobblemon jar is already there. Run `.\gradlew.bat build` with JDK 21. Expected output `build/libs/cobblemon-autofarm-0.2.2-alpha.jar`. Replace the old AutoFarm only after successful build.
+
+## API audit
+The uploaded Smartphone JAR's metadata declares MIT and version 2.0.2. javap confirmed: `FabricSmartphoneKeybindHandler.handleKeybind`, `SmartphoneCompatManager.getSmartphone`, `SmartphoneScreen`, `SmartphoneBatteryRenderer.resolveSmartphone`, `HealAction.isEnabled/onClick`, `SmartphoneActionRegistry.getEnabledActions`, `SmartphoneHiddenActions.isHidden`, `SmartphoneEnergyHelperKt.hasEnoughEnergy`, `SmartphoneConfig.EnergyConfig.getEnableEnergy/getCost`. HealAction sends native HealPokemonPacket and closes screen. HealPokemonHandler enforces enableHeal, seconds cooldown, battle restriction, battery consumption, and calls party.heal(). Messages: message.nbp.heal.{cooldown,disabled,battle_error,success}; message.cobblemon_smartphone.insufficient_energy. Cobblemon JAR confirms getCurrentHealth/getMaxHealth/getStatus/getMoveSet and Move.getCurrentPp. ClientReceiveMessageEvents.GAME observes server game messages including overlay (when not blocked by another mod).
+
+## Tests actually executed
+Java 21 independent tests: EngineTest 11, TypeScoreTest 6, RecoveryPolicyTest 15, RctAvailabilityTest 7, HealingPolicyTest 17; 56 passed. These tests do not exercise Fabric, UI, networking or server. Gradle/Loom unavailable here; complete build and in-game validation pending.
+
+Test on a permitted world: damaged Pokemon before start; HP loss in battle; a zero-PP move; poisoned/paralyzed party member; cooldown response; low battery; no phone; disabled heal toggle; F9 while phone opens; defeat and retry; healthy party does not use phone. Observe actual game data and latest.log. If phone opens but no request or cooldown parsing fails, send the log and relevant screenshot. No silent assumptions about server acceptance.
