@@ -1,0 +1,13 @@
+.gradle/
+.build-tools/
+build/
+run/
+libs/*.jar
+*.log
+.idea/
+.vscode/
+
+# Java diagnostic files
+*.hprof
+hs_err_pid*.log
+replay_pid*.log

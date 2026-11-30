@@ -1,0 +1,82 @@
+Auditoria: javap do JAR original enviado pelo usuário
+77c4866b2e4c38afb488ed09b62ffd2729ce291dc793fca9c055c087f0b03978
+
+Compiled from "CobblemonClient.java"
+public final class com.cobblemon.mod.common.client.CobblemonClient {
+  public final com.cobblemon.mod.common.client.storage.ClientStorageManager getStorage();
+  public final com.cobblemon.mod.common.client.battle.ClientBattle getBattle();
+
+Compiled from "ClientBattle.java"
+public final class com.cobblemon.mod.common.client.battle.ClientBattle {
+  public final java.util.List<com.cobblemon.mod.common.client.battle.SingleActionRequest> getPendingActionRequests();
+  public final boolean getMustChoose();
+  public final com.cobblemon.mod.common.client.battle.SingleActionRequest getFirstUnansweredRequest();
+
+Compiled from "SingleActionRequest.java"
+public final class com.cobblemon.mod.common.client.battle.SingleActionRequest {
+  public final com.cobblemon.mod.common.battles.ShowdownMoveset getMoveSet();
+  public final com.cobblemon.mod.common.battles.ShowdownActionResponse getResponse();
+
+Compiled from "BattleGUI.java"
+public final class com.cobblemon.mod.common.client.gui.battle.BattleGUI extends net.minecraft.class_437 implements com.cobblemon.mod.common.client.gui.CobblemonRenderable {
+  public final void selectAction(com.cobblemon.mod.common.client.battle.SingleActionRequest, com.cobblemon.mod.common.battles.ShowdownActionResponse);
+
+Compiled from "InBattleMove.java"
+public final class com.cobblemon.mod.common.battles.InBattleMove {
+  public final java.lang.String getId();
+  public final int getPp();
+  public final com.cobblemon.mod.common.battles.MoveTarget getTarget();
+  public final boolean getDisabled();
+
+Compiled from "MoveActionResponse.java"
+public final class com.cobblemon.mod.common.battles.MoveActionResponse extends com.cobblemon.mod.common.battles.ShowdownActionResponse {
+  public com.cobblemon.mod.common.battles.MoveActionResponse(java.lang.String, java.lang.String, java.lang.String);
+  public com.cobblemon.mod.common.battles.MoveActionResponse(java.lang.String, java.lang.String, java.lang.String, int, kotlin.jvm.internal.DefaultConstructorMarker);
+
+Compiled from "SwitchActionResponse.java"
+public final class com.cobblemon.mod.common.battles.SwitchActionResponse extends com.cobblemon.mod.common.battles.ShowdownActionResponse {
+  public com.cobblemon.mod.common.battles.SwitchActionResponse(java.util.UUID);
+
+Compiled from "BattleChallengePacket.java"
+public final class com.cobblemon.mod.common.net.messages.server.BattleChallengePacket implements com.cobblemon.mod.common.api.net.NetworkPacket<com.cobblemon.mod.common.net.messages.server.BattleChallengePacket> {
+  public com.cobblemon.mod.common.net.messages.server.BattleChallengePacket(int, java.util.UUID, com.cobblemon.mod.common.battles.BattleFormat);
+  public net.minecraft.class_2960 getId();
+  public void sendToServer();
+
+Compiled from "ClientParty.java"
+public final class com.cobblemon.mod.common.client.storage.ClientParty extends com.cobblemon.mod.common.client.storage.ClientStorage<com.cobblemon.mod.common.api.storage.party.PartyPosition> implements java.lang.Iterable<com.cobblemon.mod.common.pokemon.Pokemon>, kotlin.jvm.internal.markers.KMappedMarker {
+  public final com.cobblemon.mod.common.pokemon.Pokemon get(int);
+
+Compiled from "EVs.java"
+public final class com.cobblemon.mod.common.pokemon.EVs extends com.cobblemon.mod.common.pokemon.PokemonStats {
+  public static final int MAX_STAT_VALUE = 252;
+  public static final int MAX_TOTAL_VALUE = 510;
+
+Compiled from "PokemonStats.java"
+public abstract class com.cobblemon.mod.common.pokemon.PokemonStats implements java.lang.Iterable<java.util.Map$Entry<? extends com.cobblemon.mod.common.api.pokemon.stats.Stat, ? extends java.lang.Integer>>, kotlin.jvm.internal.markers.KMappedMarker {
+  public final int getOrDefault(com.cobblemon.mod.common.api.pokemon.stats.Stat);
+
+Compiled from "FormData.java"
+public final class com.cobblemon.mod.common.pokemon.FormData implements com.cobblemon.mod.common.api.net.Decodable,com.cobblemon.mod.common.api.net.Encodable,com.cobblemon.mod.common.api.data.ShowdownIdentifiable {
+  public final java.util.Map<com.cobblemon.mod.common.api.pokemon.stats.Stat, java.lang.Integer> getEvYield();
+
+Compiled from "BattleMessageHandler.java"
+public final class com.cobblemon.mod.common.client.net.battle.BattleMessageHandler implements com.cobblemon.mod.common.api.net.ClientNetworkPacketHandler<com.cobblemon.mod.common.net.messages.client.battle.BattleMessagePacket> {
+  public void handle(com.cobblemon.mod.common.net.messages.client.battle.BattleMessagePacket, net.minecraft.class_310);
+  public void handle(com.cobblemon.mod.common.api.net.NetworkPacket, net.minecraft.class_310);
+
+Compiled from "BattleMadeInvalidChoiceHandler.java"
+public final class com.cobblemon.mod.common.client.net.battle.BattleMadeInvalidChoiceHandler implements com.cobblemon.mod.common.api.net.ClientNetworkPacketHandler<com.cobblemon.mod.common.net.messages.client.battle.BattleMadeInvalidChoicePacket> {
+  public void handle(com.cobblemon.mod.common.net.messages.client.battle.BattleMadeInvalidChoicePacket, net.minecraft.class_310);
+  public void handle(com.cobblemon.mod.common.api.net.NetworkPacket, net.minecraft.class_310);
+
+0.2.1-alpha: bytecode inspecionado do JAR original 1.8.4.
+- BattleGUI.selectAction(SingleActionRequest, ShowdownActionResponse): setResponse, changeActionSelection(null), checkForFinishedChoosing.
+- SingleActionRequest.setResponse(ShowdownActionResponse) e getResponse(); ClientBattle.checkForFinishedChoosing() envia respostas quando todos os pedidos estão preenchidos e coloca mustChoose=false.
+- ClientBattle.getFirstUnansweredRequest(), getMustChoose(), getMinimised(); PartySendBinding.toggleBattleScreen muda minimised e abre BattleGUI.
+- ForfeitConfirmationSelection usa new ForfeitActionResponse() com selectAction; FleeAttemptActionResponse() disponível; BattleSelectActionsHandler verifica mustChoose no servidor.
+- BattleQueueRequestHandler compõe lista nova de pedidos; BattleMakeChoiceHandler seta mustChoose=true. InvalidChoiceHandler seta mustChoose=true; não garante novo pedido imediatamente. Não reenviar respostas antigas.
+- ActiveClientBattlePokemon.getBattlePokemon() / getOppositeOpponent(); ClientBattlePokemon.getHpValue(), getUuid().
+- Nenhuma compilação Fabric Loom ou teste no jogo nesta revisão.
+
+RCT 0.19.2-beta: javap confirmou TrainerMob.getActiveMessage(), Message.langKey(), MessageQueuePayload e setMessages(Collection); getCooldown() lê campo privado, decrementado no servidor, não incluído no DataTracker de TrainerMob. Integração opcional via reflexão, sem dependência de compilação.

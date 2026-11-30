@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "autofarm",
+  "version": "0.2.1-alpha",
+  "name": "Cobblemon AutoFarm",
+  "description": "Client-side training in authorized worlds.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "autofarm.AutoFarmClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": "0.19.5",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": "1.8.4+1.21.1"
+  },
+  "mixins": [
+    "autofarm.mixins.json"
+  ]
+}

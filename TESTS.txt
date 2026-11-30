@@ -1,0 +1,41 @@
+PASS: no duplicate interaction while waiting
+PASS: move scoring and request deduplication
+PASS: forced switch
+PASS: confirmed win and combined goal
+PASS: unexpected battle rejected
+PASS: unknown outcome not counted as win
+PASS: EV rejects undesired or untrusted yield
+PASS: EV accepts trusted matching yield
+PASS: stop releases movement
+PASS: confirmed cap enforced
+PASS: bounded retry on missing battle
+TypeScore: 6 verifica??es aprovadas
+PASS: no duplicate interaction while waiting
+PASS: move scoring and request deduplication
+PASS: forced switch
+PASS: confirmed win and combined goal
+PASS: unexpected battle rejected
+PASS: unknown outcome not counted as win
+PASS: EV rejects undesired or untrusted yield
+PASS: EV accepts trusted matching yield
+PASS: stop releases movement
+PASS: confirmed cap enforced
+PASS: bounded retry on missing battle
+TypeScore: 6 verifica??es aprovadas
+PASS: primeiro inicio
+PASS: tres inicios permitidos
+PASS: quarto inicio bloqueado
+PASS: reinicio libera novo lote de inicios
+PASS: novo lote limitado a tres
+PASS: limite de tres reinicios consecutivos
+PASS: inicio de batalha nao restaura reinicios
+PASS: tres acoes por assinatura
+PASS: quarta acao nao altera contador
+PASS: novo turno libera escolhas
+PASS: terceira verificacao parada dispara recuperacao
+PASS: contador de verificacoes limitado
+PASS: vitoria confirmada restaura orcamento
+PASS: reinicio disponivel depois de vitoria
+PASS: nova sessao zera todos os contadores
+RecoveryPolicy: 15 verificacoes aprovadas
+RCT availability: 7 verificacoes aprovadas

@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8.7","package":"autofarm.mixin","compatibilityLevel":"JAVA_21","client":["BattleMessageMixin","InvalidChoiceMixin"],"injectors":{"defaultRequire":1}}

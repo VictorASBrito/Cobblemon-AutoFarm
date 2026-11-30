@@ -1,0 +1,15 @@
+plugins { id 'fabric-loom' version '1.9.2' }
+version = '0.2.1-alpha'
+group = 'autofarm'
+base { archivesName = 'cobblemon-autofarm' }
+repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.1'
+    mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.19.5'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.18+1.21.1'
+    modImplementation 'net.fabricmc:fabric-language-kotlin:1.14.2+kotlin.2.4.21'
+    modImplementation files('libs/Cobblemon-fabric-1.8.4+1.21.1.jar')
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) }; withSourcesJar() }
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
