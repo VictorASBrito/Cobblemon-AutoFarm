@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.9.2' }
-version = '0.2.4-alpha'
+version = '0.2.5-alpha'
 group = 'autofarm'
 base { archivesName = 'cobblemon-autofarm' }
 repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
