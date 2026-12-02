@@ -213,6 +213,19 @@ public final class AutoFarmClient implements ClientModInitializer {
             }
             if(tick>=deadline){
                 if(wildFarm)challengePending=false;
+                // A new RCT busy/cooldown hint is only an observation. Give the
+                // original request its full timeout, defer that UUID and wait
+                // before any further interaction. Without a hint, keep it pinned.
+                if(!wildBattle()&&npcHint!=RctAvailability.Hint.UNKNOWN){
+                    npcRotation.defer(npc,tick,Math.max(1200,RctAvailability.retryDelay(waitTicks(),npcHint)));
+                    LOG.info("Treinador {} ({}) adiado: {}",npcName,npc,npcHint.label);
+                    npc=null;challengePending=false;npcApproach.reset(c);
+                    if(recovery.canTryStart()){
+                        nextAction=tick+100;deadline=nextAction+1200;
+                        set(State.SEARCH,"Treinador ocupado/em cooldown; procurando outro após espera");
+                    }else restart(c,"Limite de tentativas com treinadores indisponíveis");
+                    return;
+                }
                 if(recovery.canTryStart()){
                     long wait=wildFarm?100:RctAvailability.retryDelay(waitTicks(),npcHint);
                     nextAction=tick+wait;deadline=nextAction+1200;set(State.SEARCH,(npcHint==RctAvailability.Hint.UNKNOWN?"NPC/Alvo sem resposta":npcHint.label)+"; nova tentativa "+(recovery.starts()+1)+"/3 após espera");
