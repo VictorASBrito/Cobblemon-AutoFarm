@@ -7,8 +7,8 @@ $version = (& $javac -version 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $version -notmatch 'javac\s+21(?:\.|\s|$)') {
     throw "JDK 21 required. Detected: $version"
 }
-$runtime = (& $java -version 2>&1 | Out-String).Trim()
-if ($LASTEXITCODE -ne 0 -or $runtime -notmatch 'version\s+"21(?:\.|")') {
+$runtime = (& $java --version | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '(?m)^(?:openjdk|java)\s+21(?:\.|\s|$)') {
     throw "Java 21 runtime required. Check PATH and JAVA_HOME."
 }
 $policies = @('TypeScore', 'RecoveryPolicy', 'RctAvailability', 'HealingPolicy', 'HuntPolicy', 'ProgressPolicy')
