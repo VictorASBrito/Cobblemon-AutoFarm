@@ -70,6 +70,11 @@ public final class AutoFarmClient implements ClientModInitializer {
     private String lastMove;
     private static final long TURN_CHECK=300, ACTION_INTERVAL=20, RECOVERY_TIMEOUT=600;
     private Object npcWorld;
+    private UUID selectedNpc;
+    private String npcType;
+    int npcRadius=32;
+    private final NpcRotationPolicy npcRotation=new NpcRotationPolicy();
+    private final NpcApproach npcApproach=new NpcApproach();
     boolean running(){return switch(state){case SEARCH,WAIT_BATTLE,BATTLE,COOLDOWN,HEAL,RECOVER_BATTLE->true;default->false;};}
     @Override public void onInitializeClient(){
         // Fabric creates the entrypoint instance. The singleton holds the session.
@@ -85,14 +90,14 @@ public final class AutoFarmClient implements ClientModInitializer {
     }
     private KeyBinding key(String id,int code){return KeyBindingHelper.registerKeyBinding(new KeyBinding("key.autofarm."+id,InputUtil.Type.KEYSYM,code,"category.autofarm"));}
     private void set(State s,String msg){state=s;status=msg;if(s==State.STOPPED||s==State.COMPLETE)finishedAt=System.currentTimeMillis();LOG.info("{}: {}",s,msg);}
-    void halt(String reason){hunt.cancel(MinecraftClient.getInstance());healing.cancel(MinecraftClient.getInstance());set(State.STOPPED,reason);battleId=null;expectedWild=null;challengePending=false;}
-    private void finish(String reason){hunt.cancel(MinecraftClient.getInstance());set(State.COMPLETE,reason);battleId=null;}
+    void halt(String reason){npcApproach.reset(MinecraftClient.getInstance());hunt.cancel(MinecraftClient.getInstance());healing.cancel(MinecraftClient.getInstance());set(State.STOPPED,reason);battleId=null;expectedWild=null;challengePending=false;}
+    private void finish(String reason){npcApproach.reset(MinecraftClient.getInstance());hunt.cancel(MinecraftClient.getInstance());set(State.COMPLETE,reason);battleId=null;}
     private void say(MinecraftClient c,String text){if(c.player!=null)c.player.sendMessage(Text.literal("[AutoFarm] "+text),false);}
     private void selectNpc(MinecraftClient c){
         if(running()){say(c,"Pare a tarefa antes de trocar o alvo.");return;}
         if(c.crosshairTarget instanceof EntityHitResult hit){Entity e=hit.getEntity();
             if(e instanceof NPCEntity || Registries.ENTITY_TYPE.getId(e.getType()).getNamespace().equals("rctmod")){
-                npc=e.getUuid();npcWorld=c.world;npcName=e.getName().getString();targetName=npcName;say(c,"Treinador selecionado: "+npcName);return;
+                selectedNpc=npc=e.getUuid();npcType=Registries.ENTITY_TYPE.getId(e.getType()).toString();npcWorld=c.world;npcName=e.getName().getString();targetName=npcName;say(c,"Treinador selecionado: "+npcName);return;
             }
         }say(c,"Mire em um treinador Cobblemon/RCT e pressione F7.");
     }
@@ -103,13 +108,14 @@ public final class AutoFarmClient implements ClientModInitializer {
         if(running())return false;
         if(c.player==null||c.world==null||c.interactionManager==null){halt("Entre no mundo primeiro.");return false;}
         if(CobblemonClient.INSTANCE.getBattle()!=null){halt("Finalize a batalha atual antes de iniciar.");return false;}
-        if(!wildBattle()&&(npc==null||npcWorld!=c.world)){halt("Selecione um treinador com F7.");return false;}
+        if(!wildBattle()&&(selectedNpc==null||npcType==null||npcWorld!=c.world)){halt("Selecione um treinador com F7.");return false;}
         Pokemon p=party(slot);if(p==null||(!autoHeal&&p.isFainted())){halt("Escolha um Pokémon apto.");return false;}
         if(mode==Mode.EV){
             int total=0; for(Stats s:STATS){int v=goals.getOrDefault(s,0);if(v<0||v>EVs.MAX_STAT_VALUE){halt("Meta de EV inválida.");return false;}total+=Math.max(ev(p,s),v);}
             if(goals.isEmpty()||total>EVs.MAX_TOTAL_VALUE){halt("Metas de EV incompatíveis com os valores atuais.");return false;}
             if(!p.heldItem().isEmpty()){halt("Remova o item segurado no modo EV para evitar modificadores não verificados.");return false;}
         }
+        npc=selectedNpc;npcRotation.reset();npcApproach.reset(c);
         pokemon=p.getUuid();world=c.world;targetName=wildBattle()?"Nenhum":npcName;captures=0;if(wildFarm)hunt.reset(c,tick);finishedAt=0;recovery.reset();abandoned=restarts=heals=0;challengePending=forfeitSent=rejected=false;npcHint=RctAvailability.Hint.UNKNOWN;rct.reset();wins=losses=unknown=battles=noProgress=0;initialXp=p.getExperience();initialLevel=p.getLevel();initialPlayerXp=c.player.totalExperience;initialPlayerLevel=c.player.experienceLevel;
         initialEvs.clear();for(Stats s:STATS)initialEvs.put(s,ev(p,s));
         startedAt=System.currentTimeMillis();previousProgress=progress(c,p);nextAction=tick+10;deadline=tick+1200;set(State.SEARCH,"Buscando alvo");return true;
@@ -125,7 +131,7 @@ public final class AutoFarmClient implements ClientModInitializer {
     }
     private void tick(MinecraftClient c){
         tick++;
-        hunt.release(c);
+        hunt.release(c);npcApproach.release(c);
         while(stop.wasPressed()){halt("Interrompido por F9");say(c,status);}
         while(select.wasPressed())selectNpc(c);
         while(menu.wasPressed())if(c.player!=null&&(c.currentScreen==null||c.currentScreen instanceof FarmScreen))c.setScreen(new FarmScreen(this));
@@ -160,8 +166,8 @@ public final class AutoFarmClient implements ClientModInitializer {
         }
         if(state==State.BATTLE){
             if(b==null){
-                battles++;if(outcome==1){wins++;recovery.confirmVictory();}else if(outcome==-1){losses++;challengePending=false;if(autoHeal){restart(c,"Derrota confirmada; preparando recuperação e cura");}else halt("Derrota confirmada.");return;}else{unknown++;halt("Resultado não confirmado; sessão interrompida.");return;}
-                battleId=null;challengePending=false;set(State.COOLDOWN,"Aguardando recompensa e cooldown");nextAction=tick+(wildFarm?100:Math.max(100,cooldown*20L));return;
+                battles++;if(outcome==1){wins++;recovery.confirmVictory();if(!wildBattle()){npcRotation.victory(npc,tick,waitTicks());npc=null;npcApproach.reset(c);}}else if(outcome==-1){losses++;challengePending=false;if(autoHeal){restart(c,"Derrota confirmada; preparando recuperação e cura");}else halt("Derrota confirmada.");return;}else{unknown++;halt("Resultado não confirmado; sessão interrompida.");return;}
+                battleId=null;challengePending=false;set(State.COOLDOWN,"Aguardando recompensa e cooldown");nextAction=tick+(wildFarm||!wildBattle()?100:Math.max(100,cooldown*20L));return;
             }
             if(!b.getBattleId().equals(battleId)){halt("Batalha diferente.");return;}
             if(tick-battleStart>12000){beginRecovery("Tempo máximo de batalha excedido");return;}
@@ -253,19 +259,43 @@ public final class AutoFarmClient implements ClientModInitializer {
             }
             return;
         }
-        nextAction=tick+20;
         if(mode==Mode.EV){
+            nextAction=tick+20;
             if(!p.heldItem().isEmpty()){halt("Item segurado alterado.");return;}
             for(Stats s:STATS)if(!goals.containsKey(s)&&ev(p,s)>initialEvs.get(s)){halt("Ganho de EV indesejado detectado.");return;}
             double reach=Math.min(radius,Cobblemon.INSTANCE.getConfig().getBattleWildMaxDistance());
             PokemonEntity e=c.world.getEntitiesByClass(PokemonEntity.class,c.player.getBoundingBox().expand(reach),x->x.isAlive()&&x.squaredDistanceTo(c.player)<=reach*reach&&x.getPokemon().isWild()&&!x.isBattling()&&x.canBattle(c.player)&&c.player.canSee(x)&&!WildHunt.shiny(x)&&eligible(x,p)).stream().min(Comparator.comparingDouble(x->x.squaredDistanceTo(c.player))).orElse(null);
             if(e!=null){if(!recovery.tryStart()){restart(c,"Limite de início");return;}challengePending=true;expectedWild=e.getPokemon().getUuid();targetName=e.getName().getString();new BattleChallengePacket(e.getId(),p.getUuid(),BattleFormat.Companion.getGEN_9_SINGLES()).sendToServer();set(State.WAIT_BATTLE,"Desafio "+recovery.starts()+"/3 enviado a "+targetName);deadline=tick+300;return;}
         }else{
+            if(tick>deadline){halt("Nenhum treinador idêntico e acessível no raio. Aproxime-se ou aumente o raio.");return;}
             Entity e=findNpc(c);
-            if(e!=null&&e.isAlive()&&c.player.canInteractWithEntity(e,0)&&c.player.canSee(e)){
-                if(c.player.isSneaking()){halt("Solte Shift para evitar batalha cooperativa.");return;}
-                if(!recovery.tryStart()){restart(c,"Limite de início");return;}challengePending=true;npcHint=RctAvailability.Hint.UNKNOWN;rct.beforeInteraction(e);c.interactionManager.interactEntity(c.player,e,Hand.MAIN_HAND);set(State.WAIT_BATTLE,"Interação "+recovery.starts()+"/3 enviada a "+targetName);deadline=tick+300;return;
+            // A pending request is pinned to its original UUID; never retarget an ambiguous challenge.
+            if(!challengePending){
+                if(!matchesNpc(c,e)||!npcRotation.available(npc,tick)){
+                    e=pickNpc(c);npc=e==null?null:e.getUuid();npcApproach.reset(c);
+                    if(e!=null)LOG.info("Treinador selecionado automaticamente: {} ({})",npcName,npc);
+                }
             }
+            if(e==null||!matchesNpc(c,e)){
+                status=challengePending?"Aguardando treinador da tentativa anterior":"Procurando "+npcName+" em "+npcRadius+" blocos";
+                nextAction=tick+10;return;
+            }
+            if(c.player.isSneaking()){halt("Solte Shift para evitar batalha cooperativa.");return;}
+            if(c.player.canInteractWithEntity(e,0)&&c.player.canSee(e)){
+                npcApproach.reset(c);
+                if(!recovery.tryStart()){restart(c,"Limite de início");return;}
+                challengePending=true;npcHint=RctAvailability.Hint.UNKNOWN;rct.beforeInteraction(e);
+                c.interactionManager.interactEntity(c.player,e,Hand.MAIN_HAND);
+                set(State.WAIT_BATTLE,"Interação "+recovery.starts()+"/3 enviada a "+npcName);deadline=tick+300;return;
+            }
+            if(challengePending){status="Treinador anterior fora do alcance; aguardando";nextAction=tick+10;return;}
+            if(npcApproach.step(c,e,tick)){
+                status="Aproximando de "+npcName+" ("+Math.round(Math.sqrt(e.squaredDistanceTo(c.player)))+" blocos)";
+                return;
+            }
+            npcRotation.defer(npc,tick,waitTicks());npc=null;npcApproach.reset(c);
+            status="Caminho inseguro ou bloqueado; procurando outro "+npcName;
+            nextAction=tick+10;return;
         }
         if(tick>deadline)halt("Nenhum alvo válido no alcance. Aproxime-se manualmente.");
     }
@@ -336,6 +366,18 @@ public final class AutoFarmClient implements ClientModInitializer {
         else{req.setResponse(response);b.checkForFinishedChoosing();}
     }
     private Entity findNpc(MinecraftClient c){if(c.world!=null&&npc!=null)for(Entity e:c.world.getEntities())if(npc.equals(e.getUuid()))return e;return null;}
+    private boolean matchesNpc(MinecraftClient c,Entity e){
+        return e!=null&&e.isAlive()&&NpcRotationPolicy.matches(npcName,npcType,e.getName().getString(),Registries.ENTITY_TYPE.getId(e.getType()).toString())&&NpcRotationPolicy.inRadius(e.squaredDistanceTo(c.player),npcRadius);
+    }
+    private Entity pickNpc(MinecraftClient c){
+        npcRotation.prune(tick);Entity best=null;
+        Comparator<Entity> order=Comparator.<Entity,Boolean>comparing(e->npcRotation.wasLastDefeated(e.getUuid()))
+            .thenComparing(e->!(c.player.canInteractWithEntity(e,0)&&c.player.canSee(e)))
+            .thenComparingDouble(e->e.squaredDistanceTo(c.player))
+            .thenComparing(Entity::getUuid);
+        for(Entity e:c.world.getEntities())if(matchesNpc(c,e)&&npcRotation.available(e.getUuid(),tick)&&(best==null||order.compare(e,best)<0))best=e;
+        return best;
+    }
     private long waitTicks(){return Math.max(100,cooldown*20L);}
     private void beginRecovery(String reason){
         if(state!=State.BATTLE)return;
